@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Igratio — who doesn't follow you back</title>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --text:#111; --muted:#666; --line:#e3e3e3; --accent:#d62976; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e0e10; --card:#18181b; --text:#eee; --muted:#9a9aa2; --line:#2c2c31; --accent:#ff5fa2; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 32px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li { margin: 6px 0; }
+  .bm { display: inline-block; margin: 14px 0 6px; padding: 10px 18px; border-radius: 999px; color: #fff; font-weight: 600;
+        text-decoration: none; cursor: grab;
+        background: linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5); }
+  .bm:active { cursor: grabbing; }
+  .hint { color: var(--muted); font-size: 14px; }
+  button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  kbd { font-size: 13px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+  code { font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Igratio</h1>
+  <p class="sub">Find out who doesn't follow you back on Instagram. Click once, right on instagram.com.</p>
+
+  <section>
+    <h2>1. Install (one time)</h2>
+    <ol>
+      <li>Show the bookmarks bar in Chrome: <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>.</li>
+      <li>Drag this button onto the bookmarks bar:<br>
+        <a class="bm" id="bm" href="#">Igratio</a>
+      </li>
+    </ol>
+    <p class="hint">If dragging doesn't work, click <button id="copy" type="button">Copy bookmark code</button>, then right-click the bookmarks bar → <b>Add page…</b>, name it <b>Igratio</b>, and paste the code into the <b>URL</b> field.</p>
+  </section>
+
+  <section>
+    <h2>2. Use it</h2>
+    <ol>
+      <li>Go to <a href="https://www.instagram.com/" target="_blank" rel="noopener">instagram.com</a> and make sure you're logged in.</li>
+      <li>Click <b>Igratio</b> in your bookmarks bar.</li>
+      <li>Wait while it loads your lists. It goes slowly on purpose, so allow about a minute per ~1,500 accounts.</li>
+    </ol>
+    <p class="hint">The results panel has four tabs:</p>
+    <ul class="hint">
+      <li><b>Not following back</b>: people you follow who don't follow you.</li>
+      <li><b>Changes</b>: only what's different in "Not following back" since your last check. It shows who's newly on the list (they unfollowed you, or you followed them and they haven't followed back) and who's no longer on it (they followed you back, or you unfollowed them).</li>
+      <li><b>Unfollowed you</b>: people who followed you at your last check and don't now.</li>
+      <li><b>New followers</b>: people who started following you since your last check.</li>
+      <li><b>Whitelist</b>: accounts you've hidden from "Not following back", such as celebrities or brands.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul class="hint">
+      <li>It only <b>reads</b> your lists. It never follows, unfollows, or changes anything.</li>
+      <li>Your password is never used. It runs inside your logged-in Instagram tab, and nothing is sent anywhere else.</li>
+      <li>Your whitelist and last check are saved in Chrome on this computer, for instagram.com. Clearing your site data for Instagram erases them.</li>
+      <li>If Instagram says to slow down, Igratio waits and retries automatically. If it keeps happening, try again in 15–30 minutes.</li>
+      <li>If Instagram changes how their site works, the bookmark may stop working until it's updated.</li>
+    </ul>
+  </section>
+</main>
+
+<!-- The bookmarklet source. Use only /* */ comments in here. -->
+<script type="text/plain" id="bm-src">
+(async function () {
+  'use strict';
+
+  if (window.__igratio) { window.__igratio.focus(); return; }
+
+  if (!/(^|\.)instagram\.com$/.test(location.hostname)) {
+    if (confirm('Igratio runs on instagram.com. Open Instagram now? (Click the bookmark again once it loads.)')) {
+      location.href = 'https://www.instagram.com/';
+    }
+    return;
+  }
+
+  function cookie(name) {
+    var m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  var uid = cookie('ds_user_id');
+  if (!uid) { alert('Igratio: log in to Instagram first, then click the bookmark again.'); return; }
+
+  var APP_ID = '936619743392459';
+  var KEY = 'igratio:' + uid;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveStore() {
+    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch (e) { return false; }
+  }
+  var store = loadStore();
+  store.whitelist = store.whitelist || {};
+
+  /* ---------- tiny DOM helper (no innerHTML, works under strict CSP) ---------- */
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'text') el.textContent = v;
+      else if (k.indexOf('on') === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    (kids || []).forEach(function (c) {
+      if (c == null || c === false) return;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    });
+    return el;
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  var CSS = [
+    ':host{all:initial}',
+    '.p{--bg:#fff;--fg:#111;--mu:#737373;--ln:#e3e3e3;--hv:#f5f5f5;--ac:#d62976;',
+    'position:fixed;top:16px;right:16px;width:390px;max-width:calc(100vw - 32px);height:min(680px,calc(100vh - 32px));',
+    'z-index:2147483647;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);border:1px solid var(--ln);',
+    'border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);overflow:hidden;',
+    'font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}',
+    '@media (prefers-color-scheme:dark){.p{--bg:#18181b;--fg:#eee;--mu:#9a9aa2;--ln:#2e2e33;--hv:#222226;--ac:#ff5fa2}}',
+    '.hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ln)}',
+    '.ti{font-weight:700;font-size:16px;flex:1}',
+    '.x{border:0;background:none;color:var(--mu);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}',
+    '.x:hover{color:var(--fg)}',
+    '.body{flex:1;display:flex;flex-direction:column;min-height:0}',
+    '.run{padding:28px 20px;display:flex;flex-direction:column;gap:14px}',
+    '.st{font-size:14px}',
+    '.bar{height:6px;border-radius:3px;background:var(--ln);overflow:hidden}',
+    '.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fa7e1e,#d62976,#962fbf);transition:width .3s}',
+    '.mu{color:var(--mu);font-size:12px}',
+    '.err{color:#e0245e}',
+    '.btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);cursor:pointer}',
+    '.btn:hover{border-color:var(--ac)}',
+    '.sum{padding:10px 14px 0;color:var(--mu);font-size:12px}',
+    '.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}',
+    '.tab{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--ln);background:none;color:var(--fg);cursor:pointer}',
+    '.tab.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}',
+    '.q{margin:0 14px 8px;padding:7px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);font:inherit;outline:none}',
+    '.q:focus{border-color:var(--ac)}',
+    '.list{flex:1;overflow:auto;border-top:1px solid var(--ln)}',
+    '.row{display:flex;align-items:center;gap:10px;padding:8px 14px}',
+    '.row:hover{background:var(--hv)}',
+    '.av{width:36px;height:36px;border-radius:50%;flex:none;background:var(--ln);object-fit:cover;display:flex;align-items:center;justify-content:center;color:var(--mu);font-weight:600}',
+    '.who{flex:1;min-width:0}',
+    '.un{color:var(--fg);font-weight:600;text-decoration:none}',
+    '.un:hover{text-decoration:underline}',
+    '.fn{color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.vf{color:#3897f0;margin-left:4px}',
+    '.gh{padding:10px 14px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}',
+    '.empty{padding:28px 14px;text-align:center;color:var(--mu)}',
+    '.ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--ln);flex-wrap:wrap}',
+    '.ft .sp{flex:1}'
+  ].join('');
+
+  /* ---------- panel ---------- */
+  var host = h('div', { id: 'igratio-host' });
+  var root = host.attachShadow({ mode: 'open' });
+  root.appendChild(h('style', { text: CSS }));
+
+  var cancelled = false;
+  var bodyEl = h('div', { class: 'body' });
+  var panel = h('div', { class: 'p' }, [
+    h('div', { class: 'hd' }, [
+      h('div', { class: 'ti', text: 'Igratio' }),
+      h('button', { class: 'x', title: 'Close', text: '×', onclick: close })
+    ]),
+    bodyEl
+  ]);
+  root.appendChild(panel);
+  document.body.appendChild(host);
+
+  function close() {
+    cancelled = true;
+    host.remove();
+    delete window.__igratio;
+  }
+  window.__igratio = { focus: function () { panel.animate([{ transform: 'scale(1.02)' }, { transform: 'scale(1)' }], 200); } };
+
+  /* ---------- running view ---------- */
+  var stEl = h('div', { class: 'st', text: 'Starting…' });
+  var barEl = h('i');
+  var subEl = h('div', { class: 'mu', text: 'Going slowly on purpose so Instagram doesn’t flag it. Keep this tab open.' });
+  function showRunning() {
+    clear(bodyEl);
+    bodyEl.appendChild(h('div', { class: 'run' }, [
+      stEl,
+      h('div', { class: 'bar' }, [barEl]),
+      subEl,
+      h('div', null, [h('button', { class: 'btn', text: 'Cancel', onclick: close })])
+    ]));
+  }
+  function setStatus(text, frac) {
+    stEl.textContent = text;
+    if (frac != null) barEl.style.width = Math.max(0, Math.min(1, frac)) * 100 + '%';
+  }
+  function showError(msg) {
+    clear(bodyEl);
+    bodyEl.appendChild(h('div', { class: 'run' }, [
+      h('div', { class: 'st err', text: msg }),
+      h('div', null, [h('button', { class: 'btn', text: 'Try again', onclick: start })])
+    ]));
+  }
+
+  /* ---------- Instagram requests ---------- */
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function api(path) {
+    var res = await fetch(path, {
+      credentials: 'include',
+      headers: { 'X-IG-App-ID': APP_ID, 'X-Requested-With': 'XMLHttpRequest' }
+    });
+    var data = null;
+    try { data = await res.json(); } catch (e) { }
+    return { res: res, data: data };
+  }
+
+  async function waitWithCountdown(seconds, prefix) {
+    for (var s = seconds; s > 0; s--) {
+      if (cancelled) throw new Error('cancelled');
+      stEl.textContent = prefix + s + 's…';
+      await sleep(1000);
+    }
+  }
+
+  async function getPage(kind, maxId) {
+    var url = '/api/v1/friendships/' + uid + '/' + kind + '/?count=50' + (maxId ? '&max_id=' + encodeURIComponent(maxId) : '');
+    for (var attempt = 0; attempt < 4; attempt++) {
+      var r;
+      try { r = await api(url); } catch (e) { r = { res: null, data: null }; }
+      if (r.res && r.res.ok && r.data && Array.isArray(r.data.users)) return r.data;
+      var msg = (r.data && r.data.message) || '';
+      var limited = !r.res || r.res.status === 429 || /wait|try again|limit/i.test(msg);
+      if (!limited && r.res && (r.res.status === 401 || r.res.status === 403)) {
+        throw new Error('Instagram refused the request. Make sure you’re logged in, reload the page, and try again.');
+      }
+      if (attempt === 3) break;
+      await waitWithCountdown(60 * (attempt + 1), 'Instagram asked to slow down. Retrying in ');
+    }
+    throw new Error('Instagram keeps rate-limiting right now. Wait 15–30 minutes and try again.');
+  }
+
+  async function getAll(kind, label, total, base, span) {
+    var users = {}, count = 0, maxId = null, page = 0;
+    do {
+      if (cancelled) throw new Error('cancelled');
+      var d = await getPage(kind, maxId);
+      d.users.forEach(function (u) {
+        var pk = String(u.pk_id || u.pk || u.id);
+        if (!users[pk]) count++;
+        users[pk] = { pk: pk, u: u.username, n: u.full_name || '', p: u.profile_pic_url || '', v: !!u.is_verified };
+      });
+      page++;
+      setStatus('Loading ' + label + ': ' + count + (total ? ' of ' + total : ''),
+        total ? base + span * (count / total) : null);
+      maxId = d.next_max_id || null;
+      if (maxId) {
+        await sleep(900 + Math.random() * 1300);
+        if (page % 12 === 0) await sleep(5000 + Math.random() * 5000);
+      }
+    } while (maxId);
+    return users;
+  }
+
+  /* ---------- results ---------- */
+  var R = null;
+  var curTab = 'notback';
+  var query = '';
+
+  function sortByName(a, b) { return a.u.localeCompare(b.u); }
+
+  function computeLists() {
+    var fol = R.followers, ing = R.following, wl = store.whitelist, prev = R.prev;
+    var notBack = [], unfollowed = [], newF = [], wlist = [];
+    Object.keys(ing).forEach(function (pk) { if (!fol[pk] && !wl[pk]) notBack.push(ing[pk]); });
+    if (prev) {
+      Object.keys(prev.followers).forEach(function (pk) {
+        if (!fol[pk]) {
+          var p = prev.followers[pk];
+          unfollowed.push({ pk: pk, u: p[0], n: p[1] || '', note: ing[pk] ? 'You still follow them' : '' });
+        }
+      });
+      Object.keys(fol).forEach(function (pk) { if (!prev.followers[pk]) newF.push(fol[pk]); });
+    }
+    var newly = [], gone = [];
+    if (prev && prev.notBack) {
+      notBack.forEach(function (x) {
+        if (!prev.notBack[x.pk]) {
+          newly.push(Object.assign({}, x, { note: prev.followers[x.pk] ? 'Unfollowed you' : 'You followed them since last check' }));
+        }
+      });
+      Object.keys(prev.notBack).forEach(function (pk) {
+        if (wl[pk] || (ing[pk] && !fol[pk])) return;
+        var p = prev.notBack[pk];
+        var base = ing[pk] || { pk: pk, u: p[0], n: p[1] || '' };
+        gone.push(Object.assign({}, base, { note: fol[pk] ? 'Now follows you back' : 'You unfollowed them' }));
+      });
+      newly.sort(sortByName); gone.sort(sortByName);
+    }
+    Object.keys(wl).forEach(function (pk) {
+      var cur = ing[pk] || fol[pk];
+      var base = cur || { pk: pk, u: wl[pk][0], n: wl[pk][1] || '' };
+      wlist.push(Object.assign({}, base, { note: fol[pk] ? 'Follows you' : 'Doesn’t follow you' }));
+    });
+    [notBack, unfollowed, newF, wlist].forEach(function (l) { l.sort(sortByName); });
+    return { notback: notBack, changes: { newly: newly, gone: gone }, unfollowed: unfollowed, new: newF, whitelist: wlist };
+  }
+
+  var tabsEl, listEl, qEl, copyBtn;
+  var TABS = [['notback', 'Not following back'], ['changes', 'Changes'], ['unfollowed', 'Unfollowed you'], ['new', 'New followers'], ['whitelist', 'Whitelist']];
+  function hasChangeData() { return !!(R.prev && R.prev.notBack); }
+
+  function fmtDate(t) {
+    return new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  function showResults() {
+    clear(bodyEl);
+    var sum = 'Followers ' + Object.keys(R.followers).length + ' · Following ' + Object.keys(R.following).length;
+    sum += R.prev ? ' · Compared with your check on ' + fmtDate(R.prev.t)
+                  : ' · First check, so next time you’ll also see who unfollowed you';
+    if (!R.saved) sum += ' · (Couldn’t save this check: browser storage is full)';
+    tabsEl = h('div', { class: 'tabs' });
+    qEl = h('input', { class: 'q', type: 'search', placeholder: 'Search', value: query,
+      oninput: function () { query = qEl.value; refresh(); } });
+    listEl = h('div', { class: 'list' });
+    copyBtn = h('button', { class: 'btn', text: 'Copy usernames', onclick: copyList });
+    bodyEl.appendChild(h('div', { class: 'sum', text: sum }));
+    bodyEl.appendChild(tabsEl);
+    bodyEl.appendChild(qEl);
+    bodyEl.appendChild(listEl);
+    bodyEl.appendChild(h('div', { class: 'ft' }, [
+      copyBtn,
+      h('span', { class: 'sp' }),
+      h('button', { class: 'btn', text: 'Run again', onclick: start }),
+      h('button', { class: 'btn', text: 'Reset history', title: 'Forget saved checks (keeps your whitelist)', onclick: resetHistory })
+    ]));
+    refresh();
+  }
+
+  var visible = [];
+  function refresh() {
+    var lists = computeLists();
+    clear(tabsEl);
+    TABS.forEach(function (t) {
+      var l = lists[t[0]];
+      var n = t[0] === 'changes' ? l.newly.length + l.gone.length : l.length;
+      var noData = t[0] === 'changes' ? !hasChangeData() : (t[0] === 'unfollowed' || t[0] === 'new') && !R.prev;
+      var label = t[1] + ' ' + (noData ? '–' : n);
+      tabsEl.appendChild(h('button', { class: 'tab' + (curTab === t[0] ? ' on' : ''), text: label,
+        onclick: function () { curTab = t[0]; refresh(); } }));
+    });
+    var q = query.trim().toLowerCase();
+    function match(x) { return !q || x.u.toLowerCase().indexOf(q) >= 0 || (x.n || '').toLowerCase().indexOf(q) >= 0; }
+    var groups;
+    if (curTab === 'changes') {
+      groups = [
+        ['Newly not following back', lists.changes.newly.filter(match)],
+        ['No longer on the list', lists.changes.gone.filter(match)]
+      ];
+    } else {
+      groups = [[null, lists[curTab].filter(match)]];
+    }
+    visible = [];
+    groups.forEach(function (g) { visible = visible.concat(g[1]); });
+    var scroll = listEl.scrollTop;
+    clear(listEl);
+    if (!visible.length) {
+      var msg = q ? 'No matches.' :
+        curTab === 'notback' ? 'Everyone you follow follows you back. 🎉' :
+        curTab === 'whitelist' ? 'Your whitelist is empty. Click “Whitelist” next to an account to hide it from “Not following back”.' :
+        curTab === 'changes' && !hasChangeData() ? 'Igratio now remembers who wasn’t following you back. Run it again later to see what changed.' :
+        curTab === 'changes' ? 'No changes to your “Not following back” list since your last check.' :
+        !R.prev ? 'This is your first check. Run Igratio again later to see changes.' :
+        curTab === 'unfollowed' ? 'Nobody unfollowed you since your last check.' : 'No new followers since your last check.';
+      listEl.appendChild(h('div', { class: 'empty', text: msg }));
+    } else {
+      groups.forEach(function (g) {
+        if (g[0]) listEl.appendChild(h('div', { class: 'gh', text: g[0] + ' (' + g[1].length + ')' }));
+        g[1].forEach(function (x) { listEl.appendChild(row(x)); });
+      });
+    }
+    listEl.scrollTop = scroll;
+  }
+
+  function row(x) {
+    var av = x.p
+      ? h('img', { class: 'av', src: x.p, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })
+      : h('div', { class: 'av', text: (x.u || '?').charAt(0).toUpperCase() });
+    var sub = [x.n, x.note].filter(Boolean).join(' · ');
+    var action = null;
+    if (curTab === 'notback' || (curTab === 'changes' && R.following[x.pk] && !R.followers[x.pk] && !store.whitelist[x.pk])) {
+      action = h('button', { class: 'btn', text: 'Whitelist', title: 'Hide from this list',
+        onclick: function () { store.whitelist[x.pk] = [x.u, x.n || '']; saveStore(); refresh(); } });
+    } else if (curTab === 'whitelist') {
+      action = h('button', { class: 'btn', text: 'Remove',
+        onclick: function () { delete store.whitelist[x.pk]; saveStore(); refresh(); } });
+    }
+    return h('div', { class: 'row' }, [
+      av,
+      h('div', { class: 'who' }, [
+        h('div', null, [
+          h('a', { class: 'un', href: 'https://www.instagram.com/' + encodeURIComponent(x.u) + '/', target: '_blank', rel: 'noopener', text: x.u }),
+          x.v ? h('span', { class: 'vf', title: 'Verified', text: '✓' }) : null
+        ]),
+        sub ? h('div', { class: 'fn', text: sub }) : null
+      ]),
+      action
+    ]);
+  }
+
+  async function copyList() {
+    var text = visible.map(function (x) { return x.u; }).join('\n');
+    try { await navigator.clipboard.writeText(text); copyBtn.textContent = 'Copied ' + visible.length; }
+    catch (e) { copyBtn.textContent = 'Copy failed'; }
+    setTimeout(function () { copyBtn.textContent = 'Copy usernames'; }, 1600);
+  }
+
+  function resetHistory() {
+    if (!confirm('Forget your saved checks? "Unfollowed you" and "New followers" will start fresh from now. Your whitelist is kept.')) return;
+    delete store.last;
+    saveStore();
+    R.prev = null;
+    showResults();
+  }
+
+  /* ---------- main ---------- */
+  async function start() {
+    cancelled = false;
+    showRunning();
+    try {
+      setStatus('Checking your account…', 0);
+      var totals = {};
+      try {
+        var info = await api('/api/v1/users/' + uid + '/info/');
+        var u = info.data && info.data.user;
+        if (u) {
+          totals.followers = u.follower_count;
+          totals.following = u.following_count;
+          if (u.username) panel.querySelector('.ti').textContent = 'Igratio · @' + u.username;
+        }
+      } catch (e) { }
+      var fTotal = totals.followers || 0, gTotal = totals.following || 0;
+      var split = fTotal && gTotal ? fTotal / (fTotal + gTotal) : 0.5;
+      var est = Math.ceil((fTotal + gTotal) / 50 * 1.9 / 60);
+      if (est) subEl.textContent = 'This should take about ' + est + ' minute' + (est === 1 ? '' : 's') + '. It goes slowly on purpose so Instagram doesn’t flag it. Keep this tab open.';
+
+      var followers = await getAll('followers', 'followers', fTotal, 0, split);
+      await sleep(1500);
+      var following = await getAll('following', 'following', gTotal, split, 1 - split);
+
+      var prev = store.last || null;
+      function snap(m) { var o = {}; Object.keys(m).forEach(function (pk) { o[pk] = m[pk].n ? [m[pk].u, m[pk].n] : [m[pk].u]; }); return o; }
+      var notBackRaw = {};
+      Object.keys(following).forEach(function (pk) { if (!followers[pk]) notBackRaw[pk] = following[pk]; });
+      store.last = { t: Date.now(), followers: snap(followers), notBack: snap(notBackRaw) };
+      var saved = saveStore();
+      R = { followers: followers, following: following, prev: prev, saved: saved };
+      setStatus('Done', 1);
+      showResults();
+    } catch (e) {
+      if (e && e.message === 'cancelled') return;
+      showError((e && e.message) || 'Something went wrong.');
+    }
+  }
+
+  start();
+})();
+</script>
+
+<script>
+  (function () {
+    var src = document.getElementById('bm-src').textContent.trim();
+    var code = 'javascript:' + encodeURIComponent(src);
+    var link = document.getElementById('bm');
+    link.href = code;
+    link.addEventListener('click', function (e) {
+      e.preventDefault();
+      alert('Drag this button onto your bookmarks bar (don’t click it here). Then click it while you’re on instagram.com.');
+    });
+    var copy = document.getElementById('copy');
+    copy.addEventListener('click', function () {
+      navigator.clipboard.writeText(code).then(function () {
+        copy.textContent = 'Copied!';
+        setTimeout(function () { copy.textContent = 'Copy bookmark code'; }, 1600);
+      }, function () { prompt('Copy this code:', code); });
+    });
+  })();
+</script>
+</body>
+</html>
