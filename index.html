@@ -48,6 +48,19 @@
   </section>
 
   <section>
+    <h2>On iPhone (Safari)</h2>
+    <ol>
+      <li>Tap <button id="copy2" type="button">Copy bookmark code</button>. If copying doesn't work, tap <button id="show" type="button">Show code</button>, then tap the box and choose <b>Select All</b> → <b>Copy</b>.
+        <textarea id="codebox" readonly hidden rows="5" style="width:100%;margin-top:8px;font:12px monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px"></textarea>
+      </li>
+      <li>Open <b>Safari</b> and go to any page. Tap the <b>Share</b> button → <b>Add Bookmark</b> → <b>Save</b>.</li>
+      <li>Tap the <b>Bookmarks</b> button (the book icon) → <b>Edit</b>, then tap the bookmark you just made.</li>
+      <li>Change the name to <b>Igratio</b>. Clear the address field, paste the code, and tap <b>Done</b>.</li>
+    </ol>
+    <p class="hint"><b>To use it:</b> open <b>instagram.com in Safari</b> and log in. The Instagram app won't work. Tap the address bar, type <b>Igratio</b>, and tap the Igratio bookmark that appears.</p>
+  </section>
+
+  <section>
     <h2>2. Use it</h2>
     <ol>
       <li>Go to <a href="https://www.instagram.com/" target="_blank" rel="noopener">instagram.com</a> and make sure you're logged in.</li>
@@ -168,7 +181,18 @@
     '.gh{padding:10px 14px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)}',
     '.empty{padding:28px 14px;text-align:center;color:var(--mu)}',
     '.ft{display:flex;gap:6px;padding:10px 14px;border-top:1px solid var(--ln);flex-wrap:wrap}',
-    '.ft .sp{flex:1}'
+    '.ft .sp{flex:1}',
+    '@media (max-width:600px){',
+    '.p{top:0;right:0;bottom:0;left:0;width:auto;max-width:none;height:auto;border:0;border-radius:0;box-shadow:none;font-size:15px}',
+    '.hd{padding-top:calc(12px + env(safe-area-inset-top))}',
+    '.ft{padding-bottom:calc(10px + env(safe-area-inset-bottom))}',
+    '.x{font-size:30px;padding:2px 10px}',
+    '.btn{font-size:14px;padding:9px 14px}',
+    '.tab{font-size:13px;padding:8px 12px}',
+    '.q{font-size:16px;padding:9px 12px}',
+    '.row{padding:10px 14px}',
+    '.av{width:44px;height:44px}',
+    '}'
   ].join('');
 
   /* ---------- panel ---------- */
@@ -496,12 +520,20 @@
       e.preventDefault();
       alert('Drag this button onto your bookmarks bar (don’t click it here). Then click it while you’re on instagram.com.');
     });
-    var copy = document.getElementById('copy');
-    copy.addEventListener('click', function () {
-      navigator.clipboard.writeText(code).then(function () {
-        copy.textContent = 'Copied!';
-        setTimeout(function () { copy.textContent = 'Copy bookmark code'; }, 1600);
-      }, function () { prompt('Copy this code:', code); });
+    var box = document.getElementById('codebox');
+    box.value = code;
+    function showBox() { box.hidden = false; box.focus(); box.select(); }
+    document.getElementById('show').addEventListener('click', showBox);
+    ['copy', 'copy2'].forEach(function (id) {
+      var btn = document.getElementById(id);
+      btn.addEventListener('click', function () {
+        var p = navigator.clipboard && navigator.clipboard.writeText(code);
+        if (!p) { showBox(); return; }
+        p.then(function () {
+          btn.textContent = 'Copied!';
+          setTimeout(function () { btn.textContent = 'Copy bookmark code'; }, 1600);
+        }, showBox);
+      });
     });
   })();
 </script>
